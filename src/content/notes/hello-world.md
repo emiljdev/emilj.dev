@@ -6,9 +6,9 @@ summary: Who I am and what this site is for.
 
 ## Hi, I’m Emil
 
-I’m a software engineer from Oslo. At work I’m a backend developer, mostly Kotlin and Postgres.
+I’m a software engineer from Oslo.
 
-On my own it can be anything really. Usually it’s dev tools, agents or small utilities I want for myself, and I build them to learn and because it’s fun. I like stuff that sits close to the system, like servers, daemons and background processes. Go is what I reach for there, and Zig or C when I want to go lower.
+In my spare time I usually build dev tools, agents or small utilities I want for myself. I do it to learn and because it’s fun. I like stuff that sits close to the system, like servers, daemons and background processes. Go is what I reach for there, and Zig or C when I want to go lower.
 
 I also like running things myself, so I have a [home server](/notes/home-server/) on my desk and run local models when I can.
 
