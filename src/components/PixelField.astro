@@ -1,21 +1,25 @@
 <svg class="pixel-field" height="80" width="100%" shape-rendering="crispEdges" aria-hidden="true">
-  <path opacity="0.18" />
-  <path opacity="0.32" />
-  <path opacity="0.48" />
+  <g class="ridge">
+    <path fill="var(--crest, currentColor)" opacity="var(--crest-opacity, 0.18)" />
+    <path fill="color-mix(in srgb, var(--crest, currentColor) 50%, currentColor)" opacity="0.32" />
+    <path fill="currentColor" opacity="0.48" />
+  </g>
+  <path class="blossoms" fill="var(--blossom)" />
+  <path class="petals" fill="var(--petal)" />
 </svg>
 
 <style>
   .pixel-field {
     position: absolute;
     bottom: 0;
-    fill: var(--horizon, var(--accent));
+    color: var(--horizon, var(--accent));
     pointer-events: none;
   }
 </style>
 
 <script>
   const field = document.querySelector<SVGSVGElement>('.pixel-field')!;
-  const paths = field.querySelectorAll('path');
+  const paths = field.querySelectorAll('.ridge path');
   const pitch = 4;
   const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 
@@ -24,6 +28,30 @@
       + 16 * Math.cos(2 * Math.PI * (x + 0.16))
       + 9 * Math.cos(4 * Math.PI * (x - 0.01))
       + 4 * Math.sin(6 * Math.PI * (x + 0.1));
+  }
+
+  function pixel(x: number, y: number) {
+    return `M${x} ${y}h3v3h-3z`;
+  }
+
+  function drawBlossoms(width: number, height: number) {
+    let flowers = '';
+    let petals = '';
+    const count = Math.round(width / 80);
+    for (let i = 0; i < count; i++) {
+      const position = (i + 0.5 + 0.2 * Math.sin(i * 4)) / count;
+      const x = Math.round(position * width / pitch) * pitch;
+      const y = height - Math.round((horizon(position) + 6 + 6 * Math.cos(i * 2)) / pitch) * pitch;
+      const side = i % 2 ? -1 : 1;
+      flowers += pixel(x, y - 4) + pixel(x - 4, y) + pixel(x + 4, y) + pixel(x, y + 4);
+      petals += pixel(x, y) + pixel(x + side * 12, y - 8) + pixel(x - side * 16, y + 4);
+      if (i % 3 === 0) {
+        flowers += pixel(x + 12, y + 4) + pixel(x + 16, y + 8);
+        petals += pixel(x + 12, y + 8);
+      }
+    }
+    field.querySelector('.blossoms')!.setAttribute('d', flowers);
+    field.querySelector('.petals')!.setAttribute('d', petals);
   }
 
   new ResizeObserver(([entry]) => {
@@ -38,9 +66,10 @@
         const shade = Math.floor((depth + 10) / 22 + threshold);
         if (shade <= 0) continue;
         const y = height - (row + 1) * pitch;
-        layers[Math.min(shade, layers.length) - 1] += `M${x} ${y}h3v3h-3z`;
+        layers[Math.min(shade, layers.length) - 1] += pixel(x, y);
       }
     }
     paths.forEach((path, i) => path.setAttribute('d', layers[i]));
+    if (field.parentElement!.dataset.season === 'spring') drawBlossoms(width, height);
   }).observe(field);
 </script>

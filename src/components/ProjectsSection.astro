@@ -57,15 +57,21 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     --surface: light-dark(#e4ebf5, #1d2738);
   }
   #projects[data-season='spring'] {
-    --surface: light-dark(#dcecd8, #1c2a22);
+    --surface: light-dark(#e5f0e2, #1c2a22);
     --horizon: light-dark(#1b6233, #93e5ab);
+    --blossom: light-dark(#d55784, #ffa9cb);
+    --petal: light-dark(#f295b5, #ffdaea);
   }
   #projects[data-season='summer'] {
-    --surface: light-dark(#f8f0d4, #172a30);
-    --horizon: light-dark(#1b6233, #f2cb40);
+    --surface: light-dark(#dff4f6, #142d37);
+    --crest-opacity: 0.42;
+    --crest: light-dark(#169a9f, #74efdc);
+    --horizon: light-dark(#00659c, #219ee9);
   }
   #projects[data-season='autumn'] {
-    --surface: light-dark(#f2dfcc, #24180f);
-    --horizon: light-dark(#a3263b, #ffa3aa);
+    --surface: light-dark(#faead6, #30211e);
+    --crest-opacity: 0.42;
+    --crest: light-dark(#d4820a, #ffbe55);
+    --horizon: light-dark(#ab351c, #f06635);
   }
 </style>
