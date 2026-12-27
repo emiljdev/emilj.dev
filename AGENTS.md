@@ -5,7 +5,7 @@ The homepage (`src/pages/index.astro`), the list pages (`src/pages/projects/inde
 - Homepage columns, left to right: introduction, projects, notes. List pages: a title section, then the one list.
 - Note and project pages (`src/layouts/ArticleLayout.astro`): breadcrumb (Home / section / title, `src/components/Breadcrumb.astro`, also on the list pages), title, details, summary, and an optional Source button on the left; the Markdown on the right.
 - The introduction ends with the dark GitHub button (`src/components/GitHubButton.astro`).
-- The projects column uses the pixel background section pattern: a seasonal scene (`src/components/PixelField.astro`, scenes in `src/components/pixel-seasons.ts`). Preview a season with `?season=spring`.
+- The projects column uses a static pixel horizon (`src/components/PixelField.astro`, seasonal colors in `src/components/ProjectsSection.astro`). Preview a season with `?season=spring`.
 
 Content is Markdown:
 
