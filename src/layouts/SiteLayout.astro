@@ -89,7 +89,8 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     box-sizing: border-box;
   }
   body {
-    margin: 0;
+    max-width: 72rem;
+    margin: 0 auto;
     background: var(--page);
     color: var(--text);
     font: 400 var(--type-body) / var(--line-body) var(--font-body);

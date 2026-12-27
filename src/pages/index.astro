@@ -4,6 +4,8 @@ import GitHubButton from '../components/GitHubButton.astro';
 import ProjectsSection from '../components/ProjectsSection.astro';
 import NotesSection from '../components/NotesSection.astro';
 import '../styles/columns.css';
+
+const githubUsername = 'emiljdev';
 ---
 <SiteLayout>
   <div class="columns">
@@ -11,7 +13,7 @@ import '../styles/columns.css';
       <h1>Emil Jensen</h1>
       <p>Software engineer from Oslo. I work as a backend developer, and in my spare time I build whatever I feel like, usually dev tools, agents or small utilities in Go or Zig.</p>
       <p class="muted">Big fan of Linux, local models and self-hosting.</p>
-      <GitHubButton handle="@erg0nix" />
+      <GitHubButton href={`https://github.com/${githubUsername}`} handle={`@${githubUsername}`} />
     </section>
     <ProjectsSection />
     <NotesSection />
