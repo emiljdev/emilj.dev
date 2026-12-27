@@ -19,19 +19,24 @@
 
 <script>
   const field = document.querySelector<SVGSVGElement>('.pixel-field')!;
-  const paths = field.querySelectorAll('.ridge path');
+  const ridgePaths = field.querySelectorAll('.ridge path');
   const pitch = 4;
-  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+  const bayer = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
 
-  function horizon(x: number) {
+  function horizonHeight(x: number) {
     return 31
       + 16 * Math.cos(2 * Math.PI * (x + 0.16))
       + 9 * Math.cos(4 * Math.PI * (x - 0.01))
       + 4 * Math.sin(6 * Math.PI * (x + 0.1));
   }
 
-  function pixel(x: number, y: number) {
-    return `M${x} ${y}h3v3h-3z`;
+  function pixel(col: number, row: number) {
+    return `M${col * pitch} ${row * pitch}h3v3h-3z`;
   }
 
   function drawBlossoms(width: number, height: number) {
@@ -40,36 +45,42 @@
     const count = Math.round(width / 80);
     for (let i = 0; i < count; i++) {
       const position = (i + 0.5 + 0.2 * Math.sin(i * 4)) / count;
-      const x = Math.round(position * width / pitch) * pitch;
-      const y = height - Math.round((horizon(position) + 6 + 6 * Math.cos(i * 2)) / pitch) * pitch;
+      const lift = 6 + 6 * Math.cos(i * 2);
+      const x = Math.round(position * width / pitch);
+      const y = height / pitch - Math.round((horizonHeight(position) + lift) / pitch);
       const side = i % 2 ? -1 : 1;
-      flowers += pixel(x, y - 4) + pixel(x - 4, y) + pixel(x + 4, y) + pixel(x, y + 4);
-      petals += pixel(x, y) + pixel(x + side * 12, y - 8) + pixel(x - side * 16, y + 4);
+
+      flowers += pixel(x, y - 1) + pixel(x - 1, y) + pixel(x + 1, y) + pixel(x, y + 1);
+      petals += pixel(x, y) + pixel(x + side * 3, y - 2) + pixel(x - side * 4, y + 1);
       if (i % 3 === 0) {
-        flowers += pixel(x + 12, y + 4) + pixel(x + 16, y + 8);
-        petals += pixel(x + 12, y + 8);
+        flowers += pixel(x + 3, y + 1) + pixel(x + 4, y + 2);
+        petals += pixel(x + 3, y + 2);
       }
     }
     field.querySelector('.blossoms')!.setAttribute('d', flowers);
     field.querySelector('.petals')!.setAttribute('d', petals);
   }
 
-  new ResizeObserver(([entry]) => {
-    const { width, height } = entry.contentRect;
-    const layers = Array.from(paths, () => '');
+  function drawRidge(width: number, height: number) {
+    const layers = Array.from(ridgePaths, () => '');
+    const rows = height / pitch;
     for (let col = 0; col < width / pitch; col++) {
-      const x = col * pitch;
-      const ridge = horizon(x / width);
-      for (let row = 0; row < height / pitch; row++) {
+      const ridge = horizonHeight(col * pitch / width);
+      for (let row = 0; row < rows; row++) {
         const depth = ridge - row * pitch;
-        const threshold = bayer[(row % 4) * 4 + (col % 4)];
+        const threshold = (bayer[row % 4][col % 4] + 0.5) / 16;
         const shade = Math.floor((depth + 10) / 22 + threshold);
         if (shade <= 0) continue;
-        const y = height - (row + 1) * pitch;
-        layers[Math.min(shade, layers.length) - 1] += pixel(x, y);
+        const layer = Math.min(shade, layers.length) - 1;
+        layers[layer] += pixel(col, rows - row - 1);
       }
     }
-    paths.forEach((path, i) => path.setAttribute('d', layers[i]));
+    ridgePaths.forEach((path, i) => path.setAttribute('d', layers[i]));
+  }
+
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    drawRidge(width, height);
     if (field.parentElement!.dataset.season === 'spring') drawBlossoms(width, height);
   }).observe(field);
 </script>
