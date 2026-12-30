@@ -2,9 +2,11 @@
 import { getCollection } from 'astro:content';
 import { formatDate, isoDate } from '../utils/date';
 
+interface Props { overview?: boolean; }
+const { overview = false } = Astro.props;
 const notes = (await getCollection('notes')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
-<section id="notes" class="list" aria-label="Notes" tabindex="0">
+<section id="notes" class="list" aria-label="Notes" tabindex={overview ? undefined : 0}>
   {notes.map(note => (
     <a href={`/notes/${note.id}/`}>
       <h2>{note.data.title} <time datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time></h2>

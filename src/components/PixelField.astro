@@ -1,4 +1,9 @@
-<svg class="pixel-field" height="80" width="100%" shape-rendering="crispEdges" aria-hidden="true">
+---
+interface Props { panoramic?: boolean; }
+const { panoramic = false } = Astro.props;
+---
+<svg class="pixel-field" height={panoramic ? '100%' : 80} data-panoramic={panoramic || undefined} width="100%" shape-rendering="crispEdges" aria-hidden="true">
+  <path class="sky" fill="currentColor" opacity="0.36" />
   <g class="ridge">
     <path fill="var(--crest, currentColor)" opacity="var(--crest-opacity, 0.18)" />
     <path fill="color-mix(in srgb, var(--crest, currentColor) 50%, currentColor)" opacity="0.32" />
@@ -8,17 +13,48 @@
   <path class="petals" fill="var(--petal)" />
 </svg>
 
+<script is:inline>
+  const seasons = ['winter', 'spring', 'summer', 'autumn'];
+  const preview = new URLSearchParams(location.search).get('season');
+  const monthsSinceDecember = (new Date().getMonth() + 1) % 12;
+  document.querySelector('.pixel-field').parentElement.dataset.season = seasons.includes(preview)
+    ? preview
+    : seasons[Math.floor(monthsSinceDecember / 3)];
+</script>
+
 <style>
   .pixel-field {
     position: absolute;
-    bottom: 0;
+    inset: auto 0 0;
     color: var(--horizon, var(--accent));
     pointer-events: none;
+  }
+  :global(.columns > [data-season='winter']) {
+    --surface: light-dark(#e4ebf5, #1d2738);
+  }
+  :global(.columns > [data-season='spring']) {
+    --surface: light-dark(#e5f0e2, #1c2a22);
+    --horizon: light-dark(#1b6233, #93e5ab);
+    --blossom: light-dark(#d55784, #ffa9cb);
+    --petal: light-dark(#f295b5, #ffdaea);
+  }
+  :global(.columns > [data-season='summer']) {
+    --surface: light-dark(#dff4f6, #142d37);
+    --crest-opacity: 0.42;
+    --crest: light-dark(#169a9f, #74efdc);
+    --horizon: light-dark(#00659c, #219ee9);
+  }
+  :global(.columns > [data-season='autumn']) {
+    --surface: light-dark(#faead6, #30211e);
+    --crest-opacity: 0.42;
+    --crest: light-dark(#d4820a, #ffbe55);
+    --horizon: light-dark(#ab351c, #f06635);
   }
 </style>
 
 <script>
   const field = document.querySelector<SVGSVGElement>('.pixel-field')!;
+  const panoramic = field.hasAttribute('data-panoramic');
   const ridgePaths = field.querySelectorAll('.ridge path');
   const pitch = 4;
   const bayer = [
@@ -28,7 +64,7 @@
     [15, 7, 13, 5],
   ];
 
-  function horizonHeight(x: number) {
+  function compactProfile(x: number) {
     return 31
       + 16 * Math.cos(2 * Math.PI * (x + 0.16))
       + 9 * Math.cos(4 * Math.PI * (x - 0.01))
@@ -39,6 +75,32 @@
     return `M${col * pitch} ${row * pitch}h3v3h-3z`;
   }
 
+  function drawSky(cols: number, rows: number) {
+    let stars = '';
+    let seed = 5;
+    function random() {
+      seed = seed * 16807 % 2147483647;
+      return seed / 2147483647;
+    }
+    for (let i = 0; i < cols * rows / 420; i++) {
+      const x = Math.floor(random() * cols);
+      const y = Math.floor(random() * rows * 0.76);
+      if (Math.abs(x - cols / 2) * pitch < 270) continue;
+      stars += pixel(x, y);
+    }
+    field.querySelector('.sky')!.setAttribute('d', stars);
+  }
+
+  function ridgeHeight(x: number, layer: number, width: number, height: number) {
+    if (!panoramic) return compactProfile(x) - layer * 22;
+    const side = Math.max(0, Math.abs(x - 0.5) - 240 / width);
+    const variation = Math.sin(17 * x + 4 * layer) * 0.32 + 0.15 * Math.sin(39 * x + layer)
+      + 0.07 * Math.cos(98 * x) + 0.025 * Math.sin(285 * x);
+    const rise = Math.min(172, height * 0.36) * side * 3;
+    return 48 - 14 * layer + 10 * Math.sin(x * 12 + layer)
+      + rise * (0.95 - layer * 0.24 + variation);
+  }
+
   function drawBlossoms(width: number, height: number) {
     let flowers = '';
     let petals = '';
@@ -47,7 +109,7 @@
       const position = (i + 0.5 + 0.2 * Math.sin(i * 4)) / count;
       const lift = 6 + 6 * Math.cos(i * 2);
       const x = Math.round(position * width / pitch);
-      const y = height / pitch - Math.round((horizonHeight(position) + lift) / pitch);
+      const y = Math.ceil(height / pitch) - Math.round((ridgeHeight(position, 0, width, height) + lift) / pitch);
       const side = i % 2 ? -1 : 1;
 
       flowers += pixel(x, y - 1) + pixel(x - 1, y) + pixel(x + 1, y) + pixel(x, y + 1);
@@ -63,16 +125,16 @@
 
   function drawRidge(width: number, height: number) {
     const layers = Array.from(ridgePaths, () => '');
-    const rows = height / pitch;
-    for (let col = 0; col < width / pitch; col++) {
-      const ridge = horizonHeight(col * pitch / width);
-      for (let row = 0; row < rows; row++) {
-        const depth = ridge - row * pitch;
-        const threshold = (bayer[row % 4][col % 4] + 0.5) / 16;
-        const shade = Math.floor((depth + 10) / 22 + threshold);
-        if (shade <= 0) continue;
-        const layer = Math.min(shade, layers.length) - 1;
-        layers[layer] += pixel(col, rows - row - 1);
+    const rows = Math.ceil(height / pitch);
+    const cols = Math.ceil(width / pitch);
+    if (panoramic) drawSky(cols, rows);
+    for (let col = 0; col < cols; col++) {
+      const ridges = layers.map((_, i) => ridgeHeight(col / cols, i, width, height));
+      const top = (Math.max(...ridges) + 12) / pitch;
+      for (let row = 0; row < top; row++) {
+        const threshold = bayer[row % 4][col % 4] / 16;
+        const layer = ridges.findLastIndex(ridge => ridge - row * pitch > (threshold - 0.5) * 24);
+        if (layer >= 0) layers[layer] += pixel(col, rows - row - 1);
       }
     }
     ridgePaths.forEach((path, i) => path.setAttribute('d', layers[i]));
@@ -80,6 +142,7 @@
 
   new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect;
+    if (!width || !height) return;
     drawRidge(width, height);
     if (field.parentElement!.dataset.season === 'spring') drawBlossoms(width, height);
   }).observe(field);

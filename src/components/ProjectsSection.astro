@@ -3,11 +3,13 @@ import { getCollection } from 'astro:content';
 import PixelField from './PixelField.astro';
 import PixelIcon from './PixelIcon.astro';
 
+interface Props { overview?: boolean; }
+const { overview = false } = Astro.props;
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 <section id="projects" aria-label="Projects">
-  <PixelField />
-  <div class="list" tabindex="0">
+  {!overview && <PixelField />}
+  <div class="list" tabindex={overview ? undefined : 0}>
     {projects.map(project => (
       <a class="project" href={`/projects/${project.id}/`}>
         <PixelIcon name={project.data.icon} />
@@ -17,14 +19,6 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     ))}
   </div>
 </section>
-<script is:inline>
-  const seasons = ['winter', 'spring', 'summer', 'autumn'];
-  const preview = new URLSearchParams(location.search).get('season');
-  const monthsSinceDecember = (new Date().getMonth() + 1) % 12;
-  document.getElementById('projects').dataset.season = seasons.includes(preview)
-    ? preview
-    : seasons[Math.floor(monthsSinceDecember / 3)];
-</script>
 
 <style>
   #projects {
@@ -54,27 +48,5 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
   }
   p {
     grid-column: 2;
-  }
-
-  #projects[data-season='winter'] {
-    --surface: light-dark(#e4ebf5, #1d2738);
-  }
-  #projects[data-season='spring'] {
-    --surface: light-dark(#e5f0e2, #1c2a22);
-    --horizon: light-dark(#1b6233, #93e5ab);
-    --blossom: light-dark(#d55784, #ffa9cb);
-    --petal: light-dark(#f295b5, #ffdaea);
-  }
-  #projects[data-season='summer'] {
-    --surface: light-dark(#dff4f6, #142d37);
-    --crest-opacity: 0.42;
-    --crest: light-dark(#169a9f, #74efdc);
-    --horizon: light-dark(#00659c, #219ee9);
-  }
-  #projects[data-season='autumn'] {
-    --surface: light-dark(#faead6, #30211e);
-    --crest-opacity: 0.42;
-    --crest: light-dark(#d4820a, #ffbe55);
-    --horizon: light-dark(#ab351c, #f06635);
   }
 </style>
