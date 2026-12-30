@@ -4,14 +4,12 @@ import { formatDate, isoDate } from '../utils/date';
 
 interface Props { overview?: boolean; }
 const { overview = false } = Astro.props;
-const ItemHeading = overview ? 'h3' : 'h2';
 const notes = (await getCollection('notes')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
 <section id="notes" class="list" aria-label="Notes" tabindex={overview ? undefined : 0}>
-  {overview && <h2 class="list-heading">Notes</h2>}
   {notes.map(note => (
     <a href={`/notes/${note.id}/`}>
-      <ItemHeading>{note.data.title} <time datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time></ItemHeading>
+      <h2>{note.data.title} <time datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time></h2>
       <p>{note.data.summary}</p>
     </a>
   ))}

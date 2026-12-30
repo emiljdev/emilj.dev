@@ -4,7 +4,6 @@ const { panoramic = false } = Astro.props;
 ---
 <svg class="pixel-field" height={panoramic ? '100%' : 80} data-panoramic={panoramic || undefined} width="100%" shape-rendering="crispEdges" aria-hidden="true">
   <path class="sky" fill="currentColor" opacity="0.36" />
-  <path class="moon" fill="var(--disc, var(--text))" opacity="0.85" />
   <g class="ridge">
     <path fill="var(--crest, currentColor)" opacity="var(--crest-opacity, 0.18)" />
     <path fill="color-mix(in srgb, var(--crest, currentColor) 50%, currentColor)" opacity="0.32" />
@@ -29,7 +28,6 @@ const { panoramic = false } = Astro.props;
     inset: auto 0 0;
     color: var(--horizon, var(--accent));
     pointer-events: none;
-    --disc: light-dark(var(--horizon, var(--accent)), var(--petal, var(--text)));
   }
   :global(.columns > [data-season='winter']) {
     --surface: light-dark(#e4ebf5, #1d2738);
@@ -79,32 +77,18 @@ const { panoramic = false } = Astro.props;
 
   function drawSky(cols: number, rows: number) {
     let stars = '';
-    let moon = '';
     let seed = 5;
     function random() {
       seed = seed * 16807 % 2147483647;
       return seed / 2147483647;
     }
-    const cx = Math.round(cols * 0.83);
-    const cy = Math.round(rows * 0.38);
-    const radius = Math.min(9, Math.floor(cols / 44));
     for (let i = 0; i < cols * rows / 420; i++) {
       const x = Math.floor(random() * cols);
       const y = Math.floor(random() * rows * 0.76);
-      if (Math.abs(x - cols / 2) * pitch < 270 || Math.hypot(x - cx, y - cy) < radius + 4) continue;
+      if (Math.abs(x - cols / 2) * pitch < 270) continue;
       stars += pixel(x, y);
     }
-    if (cols * pitch > 960) {
-      for (let y = -radius; y <= radius; y++) {
-        for (let x = -radius; x <= radius; x++) {
-          if (Math.hypot(x, y) > radius) continue;
-          if (y > 0 && bayer[(y + radius) % 4][(x + radius) % 4] < 14 * y / radius) continue;
-          moon += pixel(x + cx, y + cy);
-        }
-      }
-    }
     field.querySelector('.sky')!.setAttribute('d', stars);
-    field.querySelector('.moon')!.setAttribute('d', moon);
   }
 
   function ridgeHeight(x: number, layer: number, width: number, height: number) {

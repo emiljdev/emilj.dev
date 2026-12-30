@@ -5,17 +5,15 @@ import PixelIcon from './PixelIcon.astro';
 
 interface Props { overview?: boolean; }
 const { overview = false } = Astro.props;
-const ItemHeading = overview ? 'h3' : 'h2';
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 <section id="projects" aria-label="Projects">
   {!overview && <PixelField />}
   <div class="list" tabindex={overview ? undefined : 0}>
-    {overview && <h2 class="list-heading">Projects</h2>}
     {projects.map(project => (
       <a class="project" href={`/projects/${project.id}/`}>
         <PixelIcon name={project.data.icon} />
-        <ItemHeading>{project.id}</ItemHeading>
+        <h2>{project.id}</h2>
         <p>{project.data.description}</p>
       </a>
     ))}
@@ -39,7 +37,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     column-gap: 16px;
     color: var(--muted);
   }
-  .project :is(h2, h3) {
+  h2 {
     color: var(--text);
   }
   .project :global(.pixel-icon) {

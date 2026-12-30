@@ -26,13 +26,12 @@ const githubUsername = 'emiljdev';
   .home {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto minmax(max-content, 40svh);
-    margin-top: calc(6px - var(--header-space));
     height: auto;
-    min-height: calc(100svh - var(--footer-height) - 6px);
+    min-height: calc(100svh - 96px);
   }
   .intro {
     grid-column: 1 / -1;
-    padding-block: 112px 96px;
+    padding-block: 64px 96px;
     isolation: isolate;
     background: radial-gradient(ellipse 60% 72% at 74% 114%, color-mix(in srgb, var(--horizon, var(--accent)) 40%, transparent), transparent),
       linear-gradient(155deg, var(--page), var(--surface) 65%);
@@ -57,21 +56,17 @@ const githubUsername = 'emiljdev';
 
   .home :global(.list) {
     height: auto;
-    padding-block: 32px 16px;
-  }
-  .home :global(.list-heading) {
-    padding: 0 26px 8px;
-    color: var(--muted);
+    padding-block: 32px;
   }
 
   @media (max-width: 960px), (max-height: 870px) {
     .intro {
-      padding-block: 96px 80px;
+      padding-top: 32px;
     }
   }
   @media (max-height: 760px) {
     .home :global(.list) {
-      padding-block: 24px 8px;
+      padding-block: 16px;
     }
   }
   @media (max-width: 660px) {

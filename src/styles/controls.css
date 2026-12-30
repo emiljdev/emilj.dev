@@ -55,5 +55,9 @@
   position: relative;
   width: 32px;
   padding: 0;
-  border-radius: 50%;
+  color: color-mix(in srgb, var(--muted) 84%, var(--page));
+}
+
+.frame-button:is(:hover, :focus-visible) {
+  color: var(--text);
 }
