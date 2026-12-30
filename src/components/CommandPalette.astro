@@ -30,7 +30,7 @@ const groups = [
     <div id="results" role="listbox" aria-label="Matching commands">
       <div class="control" role="option" id="option-home" aria-selected="false">
         <House aria-hidden="true" />
-        Home
+        <span>Home</span>
       </div>
       {groups.map(({ label, items, Icon }, g) => (
         <div role="group" aria-label={label}>
@@ -38,13 +38,13 @@ const groups = [
           {items.map(({title}, i) => (
             <div class="control" role="option" id={`option-${g}-${i}`} aria-selected="false">
               <Icon aria-hidden="true" />
-              {title}
+              <span>{title}</span>
             </div>
           ))}
         </div>
       ))}
     </div>
-    <p id="empty" role="status" hidden>No commands found.</p>
+    <p id="empty" role="status" hidden>No commands found. Try a name or action.</p>
   </section>
   <section class="preview-content" tabindex="0" aria-label="Selected command">
     <article id="command-home" hidden>
@@ -56,16 +56,6 @@ const groups = [
     {groups.map(({items, label, action}) => items.map(item => (
       <article class:list={{ document: label !== 'Skills' }} hidden>
         <h1>{item.title}</h1>
-        <p>{item.text}</p>
-        {label === 'Skills' && (
-          <>
-            <GitHubButton href={`https://github.com/emiljdev/skills/tree/main/skills/${item.title}`} label="View on GitHub" />
-            <div class="download">
-              <p>This repository is private. If you have access, run this command with GitHub CLI from your skills directory.</p>
-              <code>{`gh api repos/emiljdev/skills/tarball/main | tar -xz --strip-components=2 --wildcards '*/skills/${item.title}/*'`}</code>
-            </div>
-          </>
-        )}
         <div class="actions">
           <button class="control action">
             <Copy aria-hidden="true" />
@@ -73,6 +63,16 @@ const groups = [
           </button>
           <span role="status"></span>
         </div>
+        {label === 'Skills' ? (
+          <>
+            <div class="download">
+              <code>{`gh api repos/emiljdev/skills/tarball/main | tar -xz --strip-components=2 --wildcards '*/skills/${item.title}/*'`}</code>
+              <p>This repository is private. If you have access, run this command with GitHub CLI from your skills directory.</p>
+            </div>
+            <p>{item.text}</p>
+            <GitHubButton href={`https://github.com/emiljdev/skills/tree/main/skills/${item.title}`} label="View on GitHub" />
+          </>
+        ) : <p>{item.text}</p>}
       </article>
     )))}
   </section>
@@ -84,43 +84,74 @@ const groups = [
   const toggle = document.querySelector<HTMLButtonElement>('#commands-toggle')!;
   const input = palette.querySelector<HTMLInputElement>('input')!;
   const results = palette.querySelector<HTMLElement>('#results')!;
-  const options = Array.from(results.querySelectorAll<HTMLElement>('[role=option]'));
+  const options = results.querySelectorAll<HTMLElement>('[role=option]');
   const preview = palette.querySelector<HTMLElement>('.preview-content')!;
-  const articles = Array.from(preview.querySelectorAll('article'));
-  const home = preview.querySelector<HTMLElement>('#command-home')!;
-  let selected = -1;
+  const articles = preview.querySelectorAll('article');
+  const commands = Array.from(options, (option, index) => {
+    const article = articles[index];
+    const label = option.querySelector('span')!;
+    const name = label.textContent!.trim();
+    const group = option.closest('[role=group]')?.ariaLabel ?? '';
+    const button = article.querySelector('button');
+    const link = article.querySelector('a');
+    const title = `${group} ${name}`;
+    const action = button?.textContent ?? '';
+    const destination = link?.textContent ?? '';
+    return {
+      option, article, label, name, button, link,
+      keywords: `${title} ${action} ${article.querySelector('.download') ? 'install gh cli' : ''}`.toLowerCase(),
+      linkKeywords: `${title} open ${destination} ${button ? 'source' : 'profile emiljdev'}`.toLowerCase(),
+    };
+  });
+  type Command = typeof commands[number];
+  let selected: Command | undefined;
   let previous: HTMLElement | null = null;
   let scroll = 0;
 
-  function select(index: number) {
-    selected = index;
-    for (const [i, option] of options.entries()) {
-      option.setAttribute('aria-selected', String(i === index));
-      articles[i].hidden = i !== index;
+  function select(command?: Command) {
+    selected = command;
+    for (const item of commands) {
+      item.option.setAttribute('aria-selected', String(item === selected));
+      item.article.hidden = item !== selected;
     }
     preview.querySelectorAll('[role=status]').forEach(status => status.textContent = '');
     preview.scrollTop = 0;
-    if (index < 0) {
+    if (!selected) {
       input.removeAttribute('aria-activedescendant');
       return;
     }
-    const option = options[index];
-    input.setAttribute('aria-activedescendant', option.id);
-    option.scrollIntoView({ block: 'nearest' });
+    input.setAttribute('aria-activedescendant', selected.option.id);
+    selected.option.scrollIntoView({ block: 'nearest' });
+  }
+
+  function showDestination(command: Command, showLink: boolean) {
+    const { article, label, name, button, link } = command;
+    if (!link) return;
+    const linkTitle = button ? `${name} on GitHub` : 'GitHub';
+    const title = showLink ? linkTitle : name;
+    if (label.textContent === title) return;
+    label.textContent = title;
+    if (!button) return;
+    const description = article.querySelector(':scope > p')!;
+    if (showLink) article.querySelector('h1')!.after(link, description);
+    else article.append(description, link);
   }
 
   function search() {
     const terms = input.value.trim().toLowerCase().split(/\s+/);
-    for (const option of options) {
-      const group = option.closest('[role=group]')?.ariaLabel ?? '';
-      const name = group + ' ' + option.textContent;
-      option.hidden = !terms.every(term => name.toLowerCase().includes(term));
+    const matches = (keywords: string) => terms.every(term => keywords.includes(term));
+    for (const command of commands) {
+      const primary = matches(command.keywords);
+      const showLink = !primary && !!command.link && matches(command.linkKeywords);
+      command.option.hidden = !primary && !showLink;
+      if (!command.option.hidden) showDestination(command, showLink);
     }
     for (const group of results.querySelectorAll<HTMLElement>('[role=group]')) {
       group.hidden = !group.querySelector('[role=option]:not([hidden])');
     }
-    const first = options.findIndex(option => !option.hidden);
-    palette.querySelector<HTMLElement>('#empty')!.hidden = first >= 0;
+    const first = commands.find(command => !command.option.hidden);
+    results.hidden = !first;
+    palette.querySelector<HTMLElement>('#empty')!.hidden = !!first;
     results.scrollTop = 0;
     select(first);
   }
@@ -149,13 +180,7 @@ const groups = [
     }
   }
 
-  async function activate() {
-    const article = articles[selected];
-    if (!article) return;
-    if (article === home) {
-      home.querySelector('a')!.focus();
-      return;
-    }
+  async function copy(article: HTMLElement) {
     const status = article.querySelector('[role=status]')!;
     const content = article.querySelector('code') ?? article.querySelector('p')!;
     try {
@@ -171,12 +196,12 @@ const groups = [
   }
 
   toggle.addEventListener('click', () => setOpen(palette.hidden));
-  for (const [index, option] of options.entries()) {
-    option.addEventListener('click', () => {
-      select(index);
+  for (const command of commands) {
+    command.option.addEventListener('click', () => {
+      select(command);
       if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
     });
-    articles[index].querySelector('.actions button')?.addEventListener('click', activate);
+    command.button?.addEventListener('click', () => copy(command.article));
   }
   input.addEventListener('input', search);
   document.addEventListener('keydown', event => {
@@ -191,15 +216,15 @@ const groups = [
     } else if (event.target === input) {
       if (key === 'Enter') {
         event.preventDefault();
-        activate();
+        selected?.article.querySelector<HTMLElement>('a, button')?.click();
       }
       if (key === 'ArrowUp' || key === 'ArrowDown') {
         event.preventDefault();
-        const visible = options.filter(option => !option.hidden);
-        if (!visible.length) return;
+        if (!selected) return;
+        const visible = commands.filter(command => !command.option.hidden);
         const step = key === 'ArrowDown' ? 1 : -1;
-        const next = (visible.indexOf(options[selected]) + step + visible.length) % visible.length;
-        select(options.indexOf(visible[next]));
+        const next = (visible.indexOf(selected) + step + visible.length) % visible.length;
+        select(visible[next]);
       }
     }
   });
@@ -242,6 +267,7 @@ const groups = [
   }
   .search {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     padding: 16px 32px;
     gap: 8px;
@@ -260,6 +286,7 @@ const groups = [
   }
   #results {
     overflow: hidden auto;
+    overflow-wrap: anywhere;
     padding: 24px 6px;
     scrollbar-width: thin;
   }
@@ -282,7 +309,7 @@ const groups = [
     white-space: pre-wrap;
   }
   #empty {
-    margin: 0 32px;
+    margin: 24px 32px;
     color: var(--muted);
   }
   .shortcuts {
@@ -300,39 +327,51 @@ const groups = [
     border-radius: 8px;
   }
   .actions {
-    margin-top: 16px;
+    margin-bottom: 16px;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 8px;
   }
-  .download {
+  h1 + :global(.github-button) {
+    margin: 0 0 16px;
+  }
+  p + .actions {
+    margin-top: 24px;
+  }
+  .download + p {
     margin-top: 32px;
+  }
+  .download p {
+    color: var(--muted);
   }
   code {
     display: block;
-    margin-top: 8px;
+    margin-bottom: 8px;
     padding: 16px;
     border-radius: 8px;
     background: var(--sunken);
     font-family: var(--font-mono);
     white-space: pre-wrap;
   }
-  .document:not([hidden]) {
-    display: flex;
-    flex-direction: column;
-  }
-  .document > p {
-    order: 1;
-  }
-  .document .actions {
-    margin: 0 0 16px;
-    gap: 8px;
-  }
   @media (max-width: 800px) {
     #command-palette:not([hidden]) {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 40% minmax(0, 1fr);
+      grid-template-rows: fit-content(40%) minmax(0, 1fr);
+    }
+    #results {
+      padding-block: 16px;
+    }
+    .download + p {
+      margin-top: 16px;
+    }
+  }
+  @media (max-height: 600px) {
+    .preview-content {
+      padding-block: 16px;
+    }
+    .search, #results {
+      padding-block: 8px;
     }
   }
 </style>
