@@ -4,7 +4,7 @@
   grid-template-columns: min(400px, calc((100% - 12px) / 3)) minmax(0, 1fr);
   gap: 6px;
   margin: 0 6px;
-  height: calc(100svh - 96px);
+  height: calc(100svh - var(--header-space) - var(--footer-height));
 }
 .columns > * {
   padding: var(--content-y) 32px;

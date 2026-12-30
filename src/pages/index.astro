@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import PixelField from '../components/PixelField.astro';
 import GitHubButton from '../components/GitHubButton.astro';
 import ProjectsSection from '../components/ProjectsSection.astro';
 import NotesSection from '../components/NotesSection.astro';
@@ -10,28 +11,39 @@ const githubUsername = 'emiljdev';
 <SiteLayout>
   <div class="columns home">
     <section class="intro">
+      <PixelField panoramic />
       <h1>Emil Jensen</h1>
       <p>Software engineer from Oslo. In my spare time I build dev tools, agents, utilities, small games and visualizations, mostly in Go and Zig.</p>
       <p>I like tinkering with my homelab, self-hosting apps on Linux and running models locally.</p>
       <GitHubButton href={`https://github.com/${githubUsername}`} handle={`@${githubUsername}`} />
     </section>
-    <ProjectsSection />
-    <NotesSection />
+    <ProjectsSection overview />
+    <NotesSection overview />
   </div>
 </SiteLayout>
 
 <style>
   .home {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(max-content, 40svh);
+    margin-top: calc(6px - var(--header-space));
     height: auto;
-    min-height: calc(100svh - 96px);
+    min-height: calc(100svh - var(--footer-height) - 6px);
   }
   .intro {
     grid-column: 1 / -1;
+    padding-block: 112px 96px;
+    isolation: isolate;
+    background: radial-gradient(ellipse 60% 72% at 74% 114%, color-mix(in srgb, var(--horizon, var(--accent)) 40%, transparent), transparent),
+      linear-gradient(155deg, var(--page), var(--surface) 65%);
+    overflow: hidden;
     display: grid;
     grid-template-columns: minmax(0, 60ch);
     place-content: center;
     justify-items: start;
+  }
+  .intro :global(.pixel-field) {
+    z-index: -1;
   }
   .intro p {
     text-wrap: pretty;
@@ -43,19 +55,29 @@ const githubUsername = 'emiljdev';
     margin-top: 8px;
   }
 
-  .home :global(#projects .list) {
+  .home :global(.list) {
     height: auto;
-    padding-bottom: 80px;
+    padding-block: 32px 16px;
+  }
+  .home :global(.list-heading) {
+    padding: 0 26px 8px;
+    color: var(--muted);
   }
 
   @media (max-width: 960px), (max-height: 870px) {
-    .home {
-      --content-y: 32px;
+    .intro {
+      padding-block: 96px 80px;
+    }
+  }
+  @media (max-height: 760px) {
+    .home :global(.list) {
+      padding-block: 24px 8px;
     }
   }
   @media (max-width: 660px) {
     .home {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
     }
   }
 </style>

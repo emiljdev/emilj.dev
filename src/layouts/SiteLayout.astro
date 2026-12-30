@@ -83,6 +83,9 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     --muted: #62655f;
     --accent: #345f97;
     --error: #a3263b;
+    --header-inset: 16px;
+    --header-space: calc(48px + 2 * var(--header-inset));
+    --footer-height: 48px;
     --font-body: Helvetica, Arial, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --type-body: 14px;
@@ -111,6 +114,9 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   }
   * {
     box-sizing: border-box;
+  }
+  html {
+    scroll-padding-top: var(--header-space);
   }
   body {
     max-width: 96rem;
@@ -154,15 +160,38 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     color: var(--page);
   }
 
-  body > header,
   body > footer {
     display: flex;
     align-items: center;
-    height: 48px;
+    height: var(--footer-height);
     padding: 8px 38px;
   }
   body > header {
-    gap: 32px;
+    position: sticky;
+    top: var(--header-inset);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    height: 48px;
+    padding: 8px 12px 8px 16px;
+    gap: 16px;
+    margin: var(--header-inset) auto;
+    border-radius: 24px;
+    color: var(--text);
+    background: var(--page);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  @supports (backdrop-filter: blur(16px)) {
+    @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+      body > header {
+        background: linear-gradient(170deg, #ffffff14, transparent 60%),
+          color-mix(in srgb, var(--page) 64%, transparent);
+        backdrop-filter: blur(20px) saturate(155%);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
+          inset 0 1px 0 #ffffff40, 0 4px 16px #10141c12;
+      }
+    }
   }
   .identity {
     display: flex;
@@ -174,27 +203,34 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   }
   body > header nav {
     display: flex;
-    gap: 24px;
   }
   body > header nav a {
     display: flex;
     align-items: center;
     min-height: 32px;
-    color: var(--muted);
+    padding: 0 12px;
+    border-radius: 16px;
+    color: color-mix(in srgb, var(--text) 48%, var(--muted));
     text-decoration: none;
   }
   body > header nav a:hover {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
     color: var(--text);
-    text-decoration: underline;
   }
   body > header nav a[aria-current='page'] {
+    background: color-mix(in srgb, var(--text) 14%, transparent);
     color: var(--text);
   }
   .tools {
     display: flex;
-    margin-left: auto;
-    margin-right: -6px;
+    align-items: center;
     gap: 8px;
+  }
+  .tools::before {
+    content: '';
+    width: 1px;
+    height: 16px;
+    background: color-mix(in srgb, var(--text) 20%, transparent);
   }
   .hint {
     display: none;
@@ -235,7 +271,7 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     position: fixed;
     top: 8px;
     left: 8px;
-    z-index: 1;
+    z-index: 3;
     padding: 8px;
     background: var(--hover);
   }
@@ -247,16 +283,29 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   }
 
   @media (max-width: 560px) {
-    body > header,
-    body > header nav {
-      gap: 16px;
+    body > header {
+      gap: 8px;
+      padding-inline: 12px 8px;
+    }
+    body > header nav a {
+      padding-inline: 8px;
     }
     body > header nav .home-link {
       display: none;
     }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 400px) {
+    .identity {
+      width: 32px;
+      justify-content: center;
+      margin-left: -4px;
+    }
     .identity span {
+      display: none;
+    }
+  }
+  @media (max-width: 340px) {
+    .tools::before {
       display: none;
     }
   }
