@@ -8,11 +8,11 @@ import '../styles/columns.css';
 const githubUsername = 'emiljdev';
 ---
 <SiteLayout>
-  <div class="columns">
-    <section>
+  <div class="columns home">
+    <section class="intro">
       <h1>Emil Jensen</h1>
       <p>Software engineer from Oslo. In my spare time I build dev tools, agents, utilities, small games and visualizations, mostly in Go and Zig.</p>
-      <p class="muted">I like tinkering with my homelab, self-hosting apps on Linux and running models locally.</p>
+      <p>I like tinkering with my homelab, self-hosting apps on Linux and running models locally.</p>
       <GitHubButton href={`https://github.com/${githubUsername}`} handle={`@${githubUsername}`} />
     </section>
     <ProjectsSection />
@@ -21,11 +21,41 @@ const githubUsername = 'emiljdev';
 </SiteLayout>
 
 <style>
+  .home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    min-height: calc(100svh - 96px);
+  }
+  .intro {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 60ch);
+    place-content: center;
+    justify-items: start;
+  }
+  .intro p {
+    text-wrap: pretty;
+  }
   h1 + p {
     margin-top: 16px;
   }
-  .muted {
+  p + p {
     margin-top: 8px;
-    color: var(--muted);
+  }
+
+  .home :global(#projects .list) {
+    height: auto;
+    padding-bottom: 80px;
+  }
+
+  @media (max-width: 960px), (max-height: 870px) {
+    .home {
+      --content-y: 32px;
+    }
+  }
+  @media (max-width: 660px) {
+    .home {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

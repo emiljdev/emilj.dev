@@ -1,6 +1,13 @@
 ---
-interface Props { title?: string; description?: string; }
-const { title = 'Emil Jensen', description = 'Emil Jensen, software engineer in Oslo. Projects and notes.' } = Astro.props;
+import '../styles/controls.css';
+import CommandPalette from '../components/CommandPalette.astro';
+import Sun from '../icons/sun.svg';
+import Moon from '../icons/moon.svg';
+import Command from '../icons/command.svg';
+import X from '../icons/x.svg';
+
+interface Props { title?: string; description?: string; markdown?: string; }
+const { title = 'Emil Jensen', description = 'Emil Jensen, software engineer in Oslo. Projects and notes.', markdown } = Astro.props;
 const path = Astro.url.pathname;
 const current = (href: string) => ((href === '/' ? path === '/' : path.startsWith(href)) ? 'page' : undefined);
 ---
@@ -11,7 +18,7 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content={description} />
   <meta name="color-scheme" content="dark light" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6" />
   <title>{title}</title>
   <script is:inline>
     try { if (localStorage.getItem('emil-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
@@ -21,7 +28,7 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   <a class="skip-link" href="#main">Skip to content</a>
   <header>
     <a class="identity" href="/" aria-label="emilj.dev, home">
-      <svg width="20" height="20" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8zM20 10h8v8h-8zM0 20h8v8H0zM10 20h8v8h-8z" /></svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 2h5v4H9v4H7v4H5v4H0v-4h2v-4h2V6h2zM15 2h5v4h-2v4h-2v4h-2v4H9v-4h2v-4h2V6h2z" /></svg>
       <span>emilj.dev</span>
     </a>
     <nav aria-label="Main navigation">
@@ -29,16 +36,31 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
       <a href="/projects/" aria-current={current('/projects/')}>Projects</a>
       <a href="/notes/" aria-current={current('/notes/')}>Notes</a>
     </nav>
-    <button id="theme" type="button" role="switch" aria-label="Dark mode" aria-checked="true" title="Switch theme">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5" /><circle cx="12" cy="12" r="4" /></svg>
-    </button>
+    <div class="tools">
+      <button id="theme" class="control frame-button" type="button" role="switch" aria-label="Dark mode" aria-checked="true">
+        <Sun class="sun" aria-hidden="true" />
+        <Moon class="moon" aria-hidden="true" />
+        <span class="hint" aria-hidden="true">Light mode</span>
+      </button>
+      <button id="commands-toggle" class="control frame-button" type="button" aria-label="Open command palette" aria-keyshortcuts="Meta+K Control+K" aria-controls="command-palette" aria-expanded="false">
+        <Command class="command" aria-hidden="true" />
+        <X class="close" aria-hidden="true" />
+        <span class="hint" aria-hidden="true">Commands <kbd>⌘K</kbd></span>
+      </button>
+    </div>
   </header>
   <main id="main" tabindex="-1"><slot /></main>
+  <CommandPalette {markdown} />
   <footer>© {new Date().getFullYear()} Emil Jensen</footer>
   <script>
+    if (!/Mac/.test(navigator.platform)) document.querySelector('#commands-toggle kbd')!.textContent = 'Ctrl K';
     const root = document.documentElement;
     const toggle = document.querySelector<HTMLButtonElement>('#theme')!;
-    const update = () => toggle.setAttribute('aria-checked', String(root.dataset.theme === 'dark'));
+    const update = () => {
+      const dark = root.dataset.theme === 'dark';
+      toggle.setAttribute('aria-checked', String(dark));
+      toggle.querySelector('.hint')!.textContent = dark ? 'Light mode' : 'Dark mode';
+    };
     update();
     toggle.addEventListener('click', () => {
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -60,6 +82,7 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     --text: #181d16;
     --muted: #62655f;
     --accent: #345f97;
+    --error: #a3263b;
     --font-body: Helvetica, Arial, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --type-body: 14px;
@@ -79,6 +102,7 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     --text: #e0e6ef;
     --muted: #a0adc0;
     --accent: #6d94cf;
+    --error: #ffa3aa;
   }
   @font-face {
     font-family: 'JetBrains Mono';
@@ -89,7 +113,7 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     box-sizing: border-box;
   }
   body {
-    max-width: 120rem;
+    max-width: 96rem;
     margin: 0 auto;
     background: var(--page);
     color: var(--text);
@@ -130,15 +154,19 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
     color: var(--page);
   }
 
-  body > header {
+  body > header,
+  body > footer {
     display: flex;
-    gap: 24px;
     align-items: center;
     height: 48px;
     padding: 8px 38px;
   }
+  body > header {
+    gap: 32px;
+  }
   .identity {
     display: flex;
+    min-height: 32px;
     gap: 8px;
     align-items: center;
     font-weight: 700;
@@ -147,7 +175,6 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   body > header nav {
     display: flex;
     gap: 24px;
-    margin-left: auto;
   }
   body > header nav a {
     display: flex;
@@ -163,27 +190,43 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   body > header nav a[aria-current='page'] {
     color: var(--text);
   }
-  #theme {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
+  .tools {
+    display: flex;
+    margin-left: auto;
+    margin-right: -6px;
+    gap: 8px;
   }
-  #theme:hover {
-    background: var(--surface);
-    color: var(--text);
+  .hint {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 2;
+    white-space: nowrap;
+    padding: 8px 12px;
+    font: 400 var(--type-small)/var(--line-small) var(--font-body);
+    pointer-events: none;
+    background: var(--text);
+    color: var(--page);
+    border-radius: 6px;
+  }
+  .hint kbd {
+    font: inherit;
+    margin-left: 8px;
+  }
+  .frame-button:is(:hover, :focus-visible) .hint {
+    display: block;
+  }
+  #commands-toggle .close {
+    color: var(--error);
+  }
+  #theme[aria-checked=true] .moon,
+  #theme[aria-checked=false] .sun,
+  #commands-toggle[aria-expanded=true] .command,
+  #commands-toggle[aria-expanded=false] .close {
+    display: none;
   }
   body > footer {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding-inline: 38px;
     color: var(--muted);
     font-size: var(--type-small);
     line-height: var(--line-small);
@@ -204,13 +247,16 @@ const current = (href: string) => ((href === '/' ? path === '/' : path.startsWit
   }
 
   @media (max-width: 560px) {
-    body > header {
-      gap: 16px;
-    }
+    body > header,
     body > header nav {
       gap: 16px;
     }
-    .home-link {
+    body > header nav .home-link {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .identity span {
       display: none;
     }
   }

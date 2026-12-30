@@ -1,0 +1,338 @@
+---
+import defaults from '../content/agent-defaults.md?raw';
+import GitHubButton from './GitHubButton.astro';
+import Search from '../icons/search.svg';
+import House from '../icons/house.svg';
+import Blocks from '../icons/blocks.svg';
+import FileText from '../icons/file-text.svg';
+import Copy from '../icons/copy.svg';
+
+interface Props { markdown?: string; }
+const { markdown } = Astro.props;
+
+const skills = [
+  { title: 'technical-design', text: 'I use this skill to design and review interfaces, including this site. It covers typography, spacing, controls and pixel graphics.' },
+  { title: 'go-development', text: 'I use this skill when writing and reviewing Go. It covers package boundaries, control flow, concurrency, error handling and tests.' },
+];
+
+const groups = [
+  ...(markdown ? [{ label: 'Current page', items: [{ title: 'Copy page as Markdown', text: markdown.trim() }], action: 'Copy Markdown', Icon: FileText }] : []),
+  { label: 'Skills', items: skills, action: 'Copy download command', Icon: Blocks },
+  { label: 'AGENTS.md', items: [{ title: 'default', text: defaults }], action: 'Copy AGENTS.md', Icon: FileText },
+];
+---
+<main id="command-palette" aria-label="Command palette" hidden>
+  <section class="picker" aria-label="Commands">
+    <div class="search">
+      <Search width="20" height="20" aria-hidden="true" />
+      <input id="command-search" role="combobox" aria-label="Search commands" aria-expanded="true" aria-controls="results" aria-autocomplete="list" placeholder="Search commands…" autocomplete="off" spellcheck="false" />
+    </div>
+    <div id="results" role="listbox" aria-label="Matching commands">
+      <div class="control" role="option" id="option-home" aria-selected="false">
+        <House aria-hidden="true" />
+        Home
+      </div>
+      {groups.map(({ label, items, Icon }, g) => (
+        <div role="group" aria-label={label}>
+          <h2 aria-hidden="true">{label}</h2>
+          {items.map(({title}, i) => (
+            <div class="control" role="option" id={`option-${g}-${i}`} aria-selected="false">
+              <Icon aria-hidden="true" />
+              {title}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+    <p id="empty" role="status" hidden>No commands found.</p>
+  </section>
+  <section class="preview-content" tabindex="0" aria-label="Selected command">
+    <article id="command-home" hidden>
+      <h1>Hey, glad you’re here!</h1>
+      <div class="shortcuts">
+        <GitHubButton href="https://github.com/emiljdev" />
+      </div>
+    </article>
+    {groups.map(({items, label, action}) => items.map(item => (
+      <article class:list={{ document: label !== 'Skills' }} hidden>
+        <h1>{item.title}</h1>
+        <p>{item.text}</p>
+        {label === 'Skills' && (
+          <>
+            <GitHubButton href={`https://github.com/emiljdev/skills/tree/main/skills/${item.title}`} label="View on GitHub" />
+            <div class="download">
+              <p>This repository is private. If you have access, run this command with GitHub CLI from your skills directory.</p>
+              <code>{`gh api repos/emiljdev/skills/tarball/main | tar -xz --strip-components=2 --wildcards '*/skills/${item.title}/*'`}</code>
+            </div>
+          </>
+        )}
+        <div class="actions">
+          <button class="control action">
+            <Copy aria-hidden="true" />
+            {action}
+          </button>
+          <span role="status"></span>
+        </div>
+      </article>
+    )))}
+  </section>
+</main>
+
+<script>
+  const palette = document.querySelector<HTMLElement>('#command-palette')!;
+  const page = document.querySelector<HTMLElement>('#main')!;
+  const toggle = document.querySelector<HTMLButtonElement>('#commands-toggle')!;
+  const input = palette.querySelector<HTMLInputElement>('input')!;
+  const results = palette.querySelector<HTMLElement>('#results')!;
+  const options = Array.from(results.querySelectorAll<HTMLElement>('[role=option]'));
+  const preview = palette.querySelector<HTMLElement>('.preview-content')!;
+  const articles = Array.from(preview.querySelectorAll('article'));
+  const home = preview.querySelector<HTMLElement>('#command-home')!;
+  let selected = -1;
+  let previous: HTMLElement | null = null;
+  let scroll = 0;
+
+  function select(index: number) {
+    selected = index;
+    for (const [i, option] of options.entries()) {
+      option.setAttribute('aria-selected', String(i === index));
+      articles[i].hidden = i !== index;
+    }
+    preview.querySelectorAll('[role=status]').forEach(status => status.textContent = '');
+    preview.scrollTop = 0;
+    if (index < 0) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    const option = options[index];
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  }
+
+  function search() {
+    const terms = input.value.trim().toLowerCase().split(/\s+/);
+    for (const option of options) {
+      const group = option.closest('[role=group]')?.ariaLabel ?? '';
+      const name = group + ' ' + option.textContent;
+      option.hidden = !terms.every(term => name.toLowerCase().includes(term));
+    }
+    for (const group of results.querySelectorAll<HTMLElement>('[role=group]')) {
+      group.hidden = !group.querySelector('[role=option]:not([hidden])');
+    }
+    const first = options.findIndex(option => !option.hidden);
+    palette.querySelector<HTMLElement>('#empty')!.hidden = first >= 0;
+    results.scrollTop = 0;
+    select(first);
+  }
+
+  function setOpen(open: boolean) {
+    if (open) {
+      previous = document.activeElement as HTMLElement;
+      scroll = window.scrollY;
+    }
+    const hint = toggle.querySelector('.hint')!;
+    hint.firstChild!.textContent = open ? 'Close commands ' : 'Commands ';
+    hint.querySelector('kbd')!.textContent = open ? 'Esc' : /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+    page.hidden = open;
+    palette.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close commands and return to page' : 'Open command palette');
+    if (open) {
+      window.scrollTo(0, 0);
+      input.value = '';
+      search();
+      input.focus({ preventScroll: true });
+    } else {
+      if (location.hash === '#commands') history.replaceState(null, '', location.pathname + location.search);
+      previous?.focus({ preventScroll: true });
+      window.scrollTo(0, scroll);
+    }
+  }
+
+  async function activate() {
+    const article = articles[selected];
+    if (!article) return;
+    if (article === home) {
+      home.querySelector('a')!.focus();
+      return;
+    }
+    const status = article.querySelector('[role=status]')!;
+    const content = article.querySelector('code') ?? article.querySelector('p')!;
+    try {
+      await navigator.clipboard.writeText(content.textContent!);
+      status.textContent = 'Copied to clipboard';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      status.textContent = 'Text selected. Use your browser’s Copy command.';
+    }
+  }
+
+  toggle.addEventListener('click', () => setOpen(palette.hidden));
+  for (const [index, option] of options.entries()) {
+    option.addEventListener('click', () => {
+      select(index);
+      if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+    });
+    articles[index].querySelector('.actions button')?.addEventListener('click', activate);
+  }
+  input.addEventListener('input', search);
+  document.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    const key = event.key;
+    if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (!event.repeat) setOpen(palette.hidden);
+    } else if (!palette.hidden && key === 'Escape') {
+      event.preventDefault();
+      setOpen(false);
+    } else if (event.target === input) {
+      if (key === 'Enter') {
+        event.preventDefault();
+        activate();
+      }
+      if (key === 'ArrowUp' || key === 'ArrowDown') {
+        event.preventDefault();
+        const visible = options.filter(option => !option.hidden);
+        if (!visible.length) return;
+        const step = key === 'ArrowDown' ? 1 : -1;
+        const next = (visible.indexOf(options[selected]) + step + visible.length) % visible.length;
+        select(options.indexOf(visible[next]));
+      }
+    }
+  });
+  function openFromLink() {
+    if (location.hash === '#commands') setOpen(true);
+  }
+  window.addEventListener('hashchange', openFromLink);
+  window.addEventListener('load', () => requestAnimationFrame(openFromLink));
+</script>
+
+<style>
+  #command-palette:not([hidden]) {
+    display: grid;
+    grid-template-columns: min(400px, 38%) minmax(0, 1fr);
+    margin-inline: 6px;
+    gap: 6px;
+    height: calc(100dvh - 96px);
+  }
+  section {
+    background: var(--surface);
+    border-radius: 14px;
+    overflow: hidden auto;
+  }
+  .picker {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  input {
+    border: 0;
+    font: inherit;
+    background: transparent;
+    border-radius: 6px;
+    min-height: 32px;
+    min-width: 0;
+    flex: 1;
+    color: var(--text);
+    outline: none;
+    padding: 0;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    padding: 16px 32px;
+    gap: 8px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .search:focus-within svg {
+    color: var(--accent);
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  h2, [role=status] {
+    font: 400 var(--type-small)/var(--line-small) var(--font-body);
+    color: var(--muted);
+  }
+  #results {
+    overflow: hidden auto;
+    padding: 24px 6px;
+    scrollbar-width: thin;
+  }
+  #results > :not([hidden]) ~ [role=group] {
+    margin-top: 16px;
+  }
+  h2 {
+    padding: 0 26px 4px;
+    font-weight: 700;
+  }
+  .preview-content {
+    padding: 32px;
+    outline-offset: -2px;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    margin-bottom: 16px;
+  }
+  .document > p {
+    white-space: pre-wrap;
+  }
+  #empty {
+    margin: 0 32px;
+    color: var(--muted);
+  }
+  .shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 112px);
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .shortcuts > :global(.control) {
+    flex-direction: column;
+    aspect-ratio: 1;
+    width: 100%;
+    margin: 0;
+    padding: 8px;
+    border-radius: 8px;
+  }
+  .actions {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .download {
+    margin-top: 32px;
+  }
+  code {
+    display: block;
+    margin-top: 8px;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--sunken);
+    font-family: var(--font-mono);
+    white-space: pre-wrap;
+  }
+  .document:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .document > p {
+    order: 1;
+  }
+  .document .actions {
+    margin: 0 0 16px;
+    gap: 8px;
+  }
+  @media (max-width: 800px) {
+    #command-palette:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 40% minmax(0, 1fr);
+    }
+  }
+</style>

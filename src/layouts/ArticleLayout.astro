@@ -2,10 +2,10 @@
 import SiteLayout from './SiteLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
 import '../styles/columns.css';
-interface Props { title: string; summary: string; section: string; sectionHref: string; }
-const { title, summary, section, sectionHref } = Astro.props;
+interface Props { title: string; summary: string; section: string; sectionHref: string; body?: string; }
+const { title, summary, section, sectionHref, body } = Astro.props;
 ---
-<SiteLayout title={`${title} · emilj.dev`} description={summary}>
+<SiteLayout title={`${title} · emilj.dev`} description={summary} markdown={`# ${title}\n\n${body ?? ''}`}>
   <div class="columns">
     <section>
       <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: section, href: sectionHref }, { label: title }]} />
@@ -23,13 +23,12 @@ const { title, summary, section, sectionHref } = Astro.props;
 <style>
   .meta {
     margin-top: 4px;
+  }
+  .meta :global(time) {
     color: var(--muted);
-    font-size: var(--type-small);
-    line-height: var(--line-small);
   }
   .summary {
     margin-top: 16px;
-    color: var(--muted);
   }
 
   .body > :global(:first-child) {

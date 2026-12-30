@@ -1,0 +1,63 @@
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--type-body) / var(--line-body) var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.control > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.control:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.control:is(.action, [aria-selected=true]) {
+  background: #141821;
+  color: #e0e6ef;
+}
+
+.control:is(.action, [aria-selected=true]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, #141821 85%, #e0e6ef);
+}
+
+.control:active {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.control[role=option] {
+  display: flex;
+  justify-content: flex-start;
+  padding-inline: 26px;
+}
+
+.control[aria-selected=true] > svg {
+  color: #6d94cf;
+}
+
+.control[hidden] {
+  display: none;
+}
+
+.control.frame-button {
+  position: relative;
+  width: 32px;
+  padding: 0;
+  color: color-mix(in srgb, var(--muted) 84%, var(--page));
+}
+
+.frame-button:is(:hover, :focus-visible) {
+  color: var(--text);
+}
